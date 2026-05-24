@@ -77,7 +77,17 @@ puxti scan --dbt-project-dir .
 Puxti maps the semantic graph: models, columns, relationships, and business definitions.
 It will propose definitions via the LLM and ask you to confirm before writing anything.
 
-**Step 1b — Link upstream Airflow tasks** *(optional — requires [airflow-demo-project](https://github.com/puxti-labs/airflow-demo-project))*
+**Step 1b — Check blast radius before making a change**
+
+```bash
+puxti impact source.clariva.raw_opportunities --change-type rename
+```
+
+Shows every downstream model that would be affected — structural dependents (SQL lineage) and semantic dependents (concept-level) — before you touch anything. In this project you'll see `stg_opportunities`, `fct_revenue`, and `fct_pipeline` appear; `dim_accounts` does not (it doesn't read from `raw_opportunities`).
+
+Use `--change-type drop` or `--change-type redefine` to scope the risk annotation. Add `--json` for machine-readable output (same shape as the `impact_of_change` MCP tool).
+
+**Step 1c — Link upstream Airflow tasks** *(optional — requires [airflow-demo-project](https://github.com/puxti-labs/airflow-demo-project))*
 
 ```bash
 puxti link \
@@ -90,7 +100,7 @@ Creates a cross-system FEEDS edge so Puxti can trace changes from the Airflow ta
 all the way through to dbt marts. See [airflow-demo-project](https://github.com/puxti-labs/airflow-demo-project)
 for the companion DAG setup.
 
-**Step 2 — Capture the change**
+**Step 2 — Capture the change** *(requires `ANTHROPIC_API_KEY`)*
 
 ```bash
 puxti capture \
@@ -146,6 +156,31 @@ connectors:
 
 With this in place, `--repo` and `--dbt-project-dir` resolve automatically from any
 subdirectory inside the workspace.
+
+---
+
+## Use with Claude Code (MCP)
+
+After scanning, you can ask Claude Code questions about the Clariva graph directly. Add to `~/.claude/claude_code_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "puxti": {
+      "command": "puxti",
+      "args": ["mcp", "serve"]
+    }
+  }
+}
+```
+
+Then from Claude Code:
+
+> "What depends on `source.clariva.raw_opportunities` before I change the `amount` column?"
+> "Who reads from `stg_opportunities`?"
+> "What does `fct_revenue` mean and has the definition changed?"
+
+The MCP server exposes `impact_of_change`, `consumers`, `describe_entity`, and `definition_history` — all read-only, all hitting the local graph populated by `puxti scan`.
 
 ---
 
