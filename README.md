@@ -35,7 +35,7 @@ double-count because each opportunity has multiple rows.
 **1. Install Puxti and dbt**
 
 ```bash
-pip install puxti==0.7.0
+pip install "puxti>=0.22.0"
 pip install dbt-duckdb
 ```
 
@@ -130,6 +130,55 @@ When `.puxti.yml` includes `connectors.airflow`, Puxti opens two coordinated PRs
 
 Each PR references the other with a suggested merge order (Airflow annotation first,
 then dbt). Nothing is applied without your review.
+
+---
+
+## BI specs: catch broken dashboards before merge
+
+The `bi/` folder describes Clariva's dashboards as YAML specs ([format](https://github.com/puxti-labs/puxti/blob/main/docs/bi-specs.md)):
+two datasets (`revenue` on `fct_revenue`, `pipeline` on `fct_pipeline`), five charts, and two
+dashboards (`revenue_overview` and `sales_pipeline`). These steps need no API key, no GitHub
+token and no Knowledge Graph.
+
+**Check the specs against the dbt project**
+
+```bash
+dbt build && dbt docs generate
+puxti validate --dbt-project-dir .
+```
+
+**See what a model change breaks**
+
+Keep the current build as the base, then make the Salesforce fix in `fct_revenue`: sum
+`stg_order_lines.total_price` per opportunity and rename `total_value` to `deal_value` (SQL and
+YAML).
+
+```bash
+cp -r target prod-target
+dbt build && dbt docs generate
+puxti impact --state prod-target --dbt-project-dir .
+```
+
+```
+Changed dbt models (base: prod-target)
+  model.clariva.fct_revenue: SQL changed, now depends on model.clariva.stg_order_lines, column 'total_value' removed
+ Asset                Kind       Status  Reason
+ revenue              dataset    broken  column 'total_value' is not in dbt model 'fct_revenue'
+ revenue_by_industry  chart      broken  dataset 'revenue' is broken
+ revenue_by_month     chart      broken  dataset 'revenue' is broken
+ total_revenue        chart      broken  dataset 'revenue' is broken
+ revenue_overview     dashboard  broken  chart 'total_revenue' is broken
+✗ 5 broken, 0 affected, 0 warning(s)
+```
+
+The `pipeline` dataset and the `sales_pipeline` dashboard are not listed: `fct_pipeline` does not
+read `fct_revenue`. Point the `revenue` dataset at `deal_value` and the same command reports the
+five assets as affected, exits 0, and the charts are ready for review.
+
+**In CI**
+
+[`.github/workflows/bi-specs.yml`](.github/workflows/bi-specs.yml) runs both checks on every pull
+request, using the base branch as the base build.
 
 ---
 
