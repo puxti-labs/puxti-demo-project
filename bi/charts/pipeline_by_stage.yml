@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/puxti-labs/puxti/main/packages/puxti-bi-core/src/puxti_bi_core/schemas/v1alpha1.json
+apiVersion: puxti/v1alpha1
+kind: chart
+name: pipeline_by_stage
+title: Open pipeline by stage and tier
+dataset: pipeline
+type: table
+metrics: [pipeline_value, open_deals]
+group_by: [stage, tier]
