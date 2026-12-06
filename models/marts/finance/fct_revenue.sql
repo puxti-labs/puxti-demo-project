@@ -1,22 +1,25 @@
--- NOTE: this model assumes one amount per opportunity.
--- Will break if opportunity structure changes.
+-- Revenue per closed-won opportunity, summed from its order lines.
 --
--- After the Salesforce migration, each opportunity has multiple order lines.
--- Joining stg_opportunities directly and summing total_value now produces
--- inflated revenue because the same opportunity_id appears in multiple rows
--- in stg_order_lines — but this model never looks at order lines at all.
--- The fix is to sum stg_order_lines.total_price grouped by opportunity_id
--- instead of reading amount from stg_opportunities.
+-- Since the Salesforce migration an opportunity has one or more order lines,
+-- and the opportunity amount no longer holds the deal value. deal_value is the
+-- sum of stg_order_lines.total_price for the opportunity.
 
 with won_opportunities as (
     select
         o.opportunity_id,
         o.account_id,
         o.opportunity_name,
-        o.total_value,
         o.close_date
     from {{ ref('stg_opportunities') }} o
     where o.is_won = true
+),
+
+order_line_totals as (
+    select
+        opportunity_id,
+        sum(total_price) as deal_value
+    from {{ ref('stg_order_lines') }}
+    group by opportunity_id
 ),
 
 accounts as (
@@ -33,7 +36,7 @@ joined as (
         o.opportunity_id,
         o.opportunity_name,
         o.close_date,
-        o.total_value,
+        coalesce(l.deal_value, 0)           as deal_value,
         a.account_id,
         a.account_name,
         a.industry,
@@ -42,15 +45,16 @@ joined as (
         date_trunc('quarter', o.close_date) as close_quarter,
         date_part('year', o.close_date)     as close_year
     from won_opportunities o
+    left join order_line_totals l on o.opportunity_id = l.opportunity_id
     left join accounts a on o.account_id = a.account_id
 )
 
 select
     *,
-    sum(total_value) over (
+    sum(deal_value) over (
         partition by close_month
     )                                       as monthly_revenue,
-    sum(total_value) over (
+    sum(deal_value) over (
         partition by close_quarter
     )                                       as quarterly_revenue
 from joined

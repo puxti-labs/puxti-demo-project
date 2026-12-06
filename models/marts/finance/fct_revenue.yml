@@ -4,11 +4,9 @@ models:
   - name: fct_revenue
     description: >
       Closed-won revenue by opportunity, enriched with account attributes and
-      time dimensions for monthly and quarterly reporting. This model assumes one
-      amount per opportunity — it reads total_value directly from stg_opportunities
-      and never joins to order lines. If the opportunity entity is restructured to
-      contain multiple order lines per deal, this model will silently undercount
-      or misreport revenue depending on how total_value is populated upstream.
+      time dimensions for monthly and quarterly reporting. deal_value sums the
+      opportunity's order lines (stg_order_lines.total_price), since the
+      Salesforce migration split opportunities into order lines.
     columns:
       - name: opportunity_id
         description: Unique identifier for the closed-won opportunity.
@@ -19,12 +17,10 @@ models:
         description: Human-readable name of the won deal.
       - name: close_date
         description: Date the deal was marked Closed Won in Salesforce.
-      - name: total_value
+      - name: deal_value
         description: >
-          Sum of opportunity amounts across all closed-won deals. Assumes one
-          amount per opportunity. This assumption breaks if the opportunity entity
-          is restructured to order lines — the correct approach post-migration is
-          to sum stg_order_lines.total_price grouped by opportunity_id.
+          Value of the closed-won deal: the sum of total_price over the
+          opportunity's order lines in stg_order_lines.
       - name: account_id
         description: Foreign key to the account that owns this opportunity.
       - name: account_name
@@ -41,9 +37,9 @@ models:
         description: Calendar year in which the deal closed.
       - name: monthly_revenue
         description: >
-          Running sum of total_value for all closed-won deals within the same
-          calendar month. Subject to the same single-amount assumption as total_value.
+          Running sum of deal_value for all closed-won deals within the same
+          calendar month.
       - name: quarterly_revenue
         description: >
-          Running sum of total_value for all closed-won deals within the same
-          calendar quarter. Subject to the same single-amount assumption as total_value.
+          Running sum of deal_value for all closed-won deals within the same
+          calendar quarter.
