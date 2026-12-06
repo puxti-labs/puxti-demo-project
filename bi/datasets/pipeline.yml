@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/puxti-labs/puxti/main/packages/puxti-bi-core/src/puxti_bi_core/schemas/v1alpha1.json
+apiVersion: puxti/v1alpha1
+kind: dataset
+name: pipeline
+title: Open pipeline
+model: fct_pipeline
+metrics:
+  - name: pipeline_value
+    agg: sum
+    column: pipeline_value
+  - name: open_deals
+    agg: sum
+    column: opportunity_count

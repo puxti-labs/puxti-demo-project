@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/puxti-labs/puxti/main/packages/puxti-bi-core/src/puxti_bi_core/schemas/v1alpha1.json
+apiVersion: puxti/v1alpha1
+kind: chart
+name: revenue_by_month
+title: Revenue by month
+dataset: revenue
+type: line
+x: { column: close_date, grain: month }
+metrics: [revenue]
+group_by: [tier]

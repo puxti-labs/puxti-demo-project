@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/puxti-labs/puxti/main/packages/puxti-bi-core/src/puxti_bi_core/schemas/v1alpha1.json
+apiVersion: puxti/v1alpha1
+kind: chart
+name: total_revenue
+title: Total revenue
+dataset: revenue
+type: big_number
+metric: revenue

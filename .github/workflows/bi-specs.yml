@@ -1,0 +1,32 @@
+name: bi-specs
+on: pull_request
+
+# Checks the BI specs in bi/ against the dbt project on every pull request.
+# A real project downloads the production run's target/ as the base (see
+# https://github.com/puxti-labs/puxti/blob/main/docs/bi-specs.md#a-github-actions-job);
+# this demo has no production run, so it builds main itself.
+
+jobs:
+  bi-specs:
+    runs-on: ubuntu-latest
+    env:
+      COLUMNS: "120"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "puxti>=0.23.0" dbt-duckdb
+      - run: mkdir -p ~/.dbt && cp profiles.yml.example ~/.dbt/profiles.yml
+      - name: Build main as the base
+        run: |
+          git worktree add ../base "origin/${{ github.base_ref }}"
+          cd ../base && dbt build && dbt docs generate
+          cp -r target "$GITHUB_WORKSPACE/prod-target"
+      - name: Build the pull request
+        run: dbt build && dbt docs generate
+      - run: puxti validate --dbt-project-dir .
+      - run: puxti impact --state prod-target --dbt-project-dir .
+        if: always()

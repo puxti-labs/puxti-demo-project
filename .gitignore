@@ -2,3 +2,5 @@
 clariva.duckdb
 logs/
 target/
+prod-target/
+.enola/

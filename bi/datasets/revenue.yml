@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/puxti-labs/puxti/main/packages/puxti-bi-core/src/puxti_bi_core/schemas/v1alpha1.json
+apiVersion: puxti/v1alpha1
+kind: dataset
+name: revenue
+title: Closed-won revenue
+model: fct_revenue
+columns: [opportunity_id, close_date, account_name, industry, tier, total_value]
+metrics:
+  - name: revenue
+    agg: sum
+    column: total_value
+  - name: deals_won
+    agg: count_distinct
+    column: opportunity_id

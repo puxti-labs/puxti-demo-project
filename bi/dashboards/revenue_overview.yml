@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/puxti-labs/puxti/main/packages/puxti-bi-core/src/puxti_bi_core/schemas/v1alpha1.json
+apiVersion: puxti/v1alpha1
+kind: dashboard
+name: revenue_overview
+title: Revenue overview
+rows:
+  - charts: [total_revenue, total_pipeline]
+  - charts:
+      - { chart: revenue_by_month, width: 8 }
+      - revenue_by_industry
+    height: 2
+  - charts: [pipeline_by_stage]

@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/puxti-labs/puxti/main/packages/puxti-bi-core/src/puxti_bi_core/schemas/v1alpha1.json
+apiVersion: puxti/v1alpha1
+kind: dashboard
+name: sales_pipeline
+title: Sales pipeline
+rows:
+  - charts: [total_pipeline]
+  - charts: [pipeline_by_stage]
+    height: 2
