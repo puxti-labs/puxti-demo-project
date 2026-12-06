@@ -210,26 +210,26 @@ subdirectory inside the workspace.
 
 ## Use with Claude Code (MCP)
 
-After scanning, you can ask Claude Code questions about the Clariva graph directly. Add to `~/.claude/claude_code_config.json`:
+After scanning, connect Claude Code to the Clariva graph:
 
-```json
-{
-  "mcpServers": {
-    "puxti": {
-      "command": "puxti",
-      "args": ["mcp", "serve"]
-    }
-  }
-}
+```bash
+claude mcp add puxti -- puxti mcp serve
+puxti mcp init    # writes the agent skill to .claude/skills/puxti-analytics/SKILL.md
 ```
+
+For Cursor or another MCP client, see the [MCP guide](https://github.com/puxti-labs/puxti/blob/main/docs/mcp.md).
 
 Then from Claude Code:
 
 > "What depends on `source.clariva.raw_opportunities` before I change the `amount` column?"
 > "Who reads from `stg_opportunities`?"
 > "What does `fct_revenue` mean and has the definition changed?"
+> "Do the BI specs still match the dbt project?"
 
-The MCP server exposes `impact_of_change`, `consumers`, `describe_entity`, and `definition_history` — all read-only, all hitting the local graph populated by `puxti scan`.
+The MCP server exposes six read-only tools: `search_entities`, `impact_of_change`, `consumers`,
+`describe_entity` and `definition_history` read the local graph populated by `puxti scan`, and
+say when it was scanned and whether your files changed since. `validate_bi_specs` checks the
+`bi/` specs against the dbt build, like `puxti validate`.
 
 ---
 
