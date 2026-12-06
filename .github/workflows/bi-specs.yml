@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install "puxti>=0.22.0" dbt-duckdb
+      - run: pip install "puxti>=0.23.0" dbt-duckdb
       - run: mkdir -p ~/.dbt && cp profiles.yml.example ~/.dbt/profiles.yml
       - name: Build main as the base
         run: |

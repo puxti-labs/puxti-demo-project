@@ -35,7 +35,7 @@ double-count because each opportunity has multiple rows.
 **1. Install Puxti and dbt**
 
 ```bash
-pip install "puxti>=0.22.0"
+pip install "puxti>=0.23.0"
 pip install dbt-duckdb
 ```
 
