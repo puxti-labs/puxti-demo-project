@@ -1,9 +1,38 @@
+-- PUXTI [high confidence]
+-- Entity redefined: model.clariva.stg_opportunities
+-- Reasoning: The redefinition changes how deal value is calculated (sum of order lines vs
+-- ⚠️  Apply upstream changes first — this model depends on them.
+-- Please verify this change is correct before merging.
 -- Win rate by stage entry. This model counts opportunities — not amounts —
--- so it is less directly affected by the cardinality change. However,
--- if the migration causes duplicate opportunity records, opportunity_count
--- and won_count could be inflated.
+-- so it is unaffected by the deprecation of total_value in stg_opportunities.
+-- After the Salesforce migration, deal value is derived from stg_order_lines;
+-- this model intentionally ignores value fields.
+--
+-- IMPORTANT: The migration may introduce duplicate opportunity_id rows in
+-- stg_opportunities. A deduplication step (ROW_NUMBER by opportunity_id,
+-- ordered by close_date desc) is applied defensively to prevent inflated
+-- opportunity_count and won_count.
 
-with closed_opportunities as (
+with deduped_opportunities as (
+    select *
+    from (
+        select
+            opportunity_id,
+            account_id,
+            stage,
+            is_won,
+            is_closed,
+            close_date,
+            row_number() over (
+                partition by opportunity_id
+                order by close_date desc
+            ) as rn
+        from {{ ref('stg_opportunities') }}
+    ) ranked
+    where rn = 1
+),
+
+closed_opportunities as (
     select
         opportunity_id,
         account_id,
@@ -12,7 +41,7 @@ with closed_opportunities as (
         close_date,
         date_part('year', close_date)       as close_year,
         date_trunc('quarter', close_date)   as close_quarter
-    from {{ ref('stg_opportunities') }}
+    from deduped_opportunities
     where is_closed = true
 ),
 
